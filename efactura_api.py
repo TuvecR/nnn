@@ -4,6 +4,7 @@ import re
 import json
 import requests
 from datetime import datetime
+from typing import Optional
 
 def _clean_cui(value: str) -> str:
     """Return digits only (strip 'RO' etc.)."""
@@ -71,7 +72,7 @@ def _convert_date_format(date_str):
     # Convert to string
     date_str = str(date_str)
     
-    # If already in YYYY-MM-YYYY format, return as is
+    # If already in YYYY-MM-DD format, return as is
     if len(date_str) >= 10 and date_str[4] == '-':
         return date_str[:10]
     
@@ -194,7 +195,7 @@ def build_efactura_payload_from_sales_invoice(si) -> dict:
 
     return payload
 
-def resolve_mode_of_payment_for_si(si_name: str) -> str | None:
+def resolve_mode_of_payment_for_si(si_name: str) -> Optional[str]:
     """Returnează metoda/metodele de plată pentru o Sales Invoice.
     1) încearcă din rândurile 'Sales Invoice Payment' (POS / plăți atașate direct facturii)
     2) dacă nu găsește, caută un Payment Entry (docstatus=1) legat de factură
@@ -473,22 +474,22 @@ def build_comprehensive_efactura_payload(si) -> dict:
 def determine_invoice_type(si):
     """
     Determine invoice type code based on Sales Invoice properties
-    
+
     Args:
         si: Sales Invoice document
-        
+
     Returns:
         string invoice type code
     """
-    
+
     # Check if it's a credit note
-    if si.is_return:
+    if si.get("is_return"):
         return "381"  # Credit note
-    
+
     # Check if it's a debit note
-    if hasattr(si, 'is_debit_note') and si.is_debit_note:
+    if si.get("is_debit_note"):
         return "383"  # Debit note
-    
+
     # Default: Commercial invoice
     return "380"
 
